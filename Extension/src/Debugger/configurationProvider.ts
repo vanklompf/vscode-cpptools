@@ -1050,7 +1050,10 @@ export class DebugConfigurationProvider implements vscode.DebugConfigurationProv
         const folderPath: string | undefined = folder?.uri.fsPath || vscode.workspace.workspaceFolders?.[0].uri.fsPath;
         const vars: ExpansionVars = config.variables ? config.variables : {};
         vars.workspaceFolder = folderPath || '{workspaceFolder}';
-        vars.workspaceFolderBasename = folderPath ? path.basename(folderPath) : '{workspaceFolderBasename}';
+        // path.basename returns "" for filesystem roots like "/" or "C:\\", so
+        // fall back to the folder path itself to keep ${workspaceFolderBasename}
+        // non-empty for root workspaces.
+        vars.workspaceFolderBasename = folderPath ? path.basename(folderPath) || folderPath : '{workspaceFolderBasename}';
         const expansionOptions: ExpansionOptions = { vars, recursive: true };
         return expandAllStrings(config, expansionOptions);
     }

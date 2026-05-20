@@ -78,9 +78,13 @@ async function expandStringImpl(input: string, options: ExpansionOptions): Promi
         const full: string = match[0];
         const key: string = match[1];
         if (key !== 'dollar') {
-            // Replace dollar sign at the very end of the expanding process
-            const repl: string = options.vars[key];
-            if (!repl) {
+            // Replace dollar sign at the very end of the expanding process.
+            // Distinguish "variable not defined" (undefined) from "variable defined
+            // as empty string". A defined-but-empty value (e.g. workspaceFolderBasename
+            // when the workspace root is "/" or "C:\\") should substitute as "" rather
+            // than be reported as an invalid reference.
+            const repl: string | undefined = options.vars[key];
+            if (repl === undefined) {
                 void getOutputChannelLogger().showWarningMessage(localize('invalid.var.reference', 'Invalid variable reference {0} in string: {1}.', full, input));
             } else {
                 subs.set(full, repl);

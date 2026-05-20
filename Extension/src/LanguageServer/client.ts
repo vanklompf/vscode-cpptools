@@ -1007,8 +1007,16 @@ export class DefaultClient implements Client {
     }
 
     public get AdditionalEnvironment(): Record<string, string | string[]> {
+        // workspaceFolderBasename mirrors VS Code's ${workspaceFolderBasename}, which
+        // is defined as path.basename(folder.uri.fsPath). Falling back to this.Name
+        // (the WorkspaceFolder display name, which may be user-customized in
+        // multi-root) keeps a sensible value when fsPath is unavailable; falling
+        // back to the fsPath itself ensures we don't return "" for root workspaces
+        // (path.basename("/") and path.basename("C:\\") return "").
+        const rootFsPath: string = this.RootPath;
+        const baseName: string = rootFsPath ? path.basename(rootFsPath) || rootFsPath : this.Name;
         return {
-            workspaceFolderBasename: this.Name,
+            workspaceFolderBasename: baseName,
             workspaceStorage: this.workspaceStoragePath,
             execPath: process.execPath,
             pathSeparator: (os.platform() === 'win32') ? "\\" : "/",

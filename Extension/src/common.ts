@@ -600,30 +600,36 @@ export function checkDirectoryExistsSync(dirPath: string): boolean {
     }
 }
 
-/** Test whether a relative path exists */
-export function checkPathExistsSync(path: string, relativePath: string, _isWindows: boolean, isCompilerPath: boolean): { pathExists: boolean; path: string } {
+/** Test whether a relative path exists.
+ *
+ * `inputPath` is checked first as-is. If it doesn't exist and `baseDir` is
+ * provided, `inputPath` is also tried joined with `baseDir`. Using path.join
+ * (rather than naive string concatenation with `path.sep`) ensures correct
+ * behavior when `baseDir` is a filesystem root such as "/" or "C:\\".
+ */
+export function checkPathExistsSync(inputPath: string, baseDir: string, _isWindows: boolean, isCompilerPath: boolean): { pathExists: boolean; path: string } {
     let pathExists: boolean = true;
-    const existsWithExeAdded: (path: string) => boolean = (path: string) => isCompilerPath && _isWindows && fs.existsSync(path + ".exe");
-    if (!fs.existsSync(path)) {
-        if (existsWithExeAdded(path)) {
-            path += ".exe";
-        } else if (!relativePath) {
+    const existsWithExeAdded: (p: string) => boolean = (p: string) => isCompilerPath && _isWindows && fs.existsSync(p + ".exe");
+    if (!fs.existsSync(inputPath)) {
+        if (existsWithExeAdded(inputPath)) {
+            inputPath += ".exe";
+        } else if (!baseDir) {
             pathExists = false;
         } else {
-            // Check again for a relative path.
-            relativePath = relativePath + path;
-            if (!fs.existsSync(relativePath)) {
-                if (existsWithExeAdded(path)) {
-                    path += ".exe";
+            // Check again as a path relative to baseDir.
+            const joinedPath: string = path.join(baseDir, inputPath);
+            if (!fs.existsSync(joinedPath)) {
+                if (existsWithExeAdded(inputPath)) {
+                    inputPath += ".exe";
                 } else {
                     pathExists = false;
                 }
             } else {
-                path = relativePath;
+                inputPath = joinedPath;
             }
         }
     }
-    return { pathExists, path };
+    return { pathExists, path: inputPath };
 }
 
 /** Read the files in a directory */

@@ -458,7 +458,7 @@ export class CppProperties {
             Object.assign(result, this.configurationJson.env);
         }
 
-        result["workspaceFolderBasename"] = this.rootUri ? path.basename(this.rootUri.fsPath) : "";
+        result["workspaceFolderBasename"] = this.rootUri ? path.basename(this.rootUri.fsPath) || this.rootUri.fsPath : "";
         result["execPath"] = process.execPath;
         result["pathSeparator"] = (os.platform() === 'win32') ? "\\" : "/";
         result["/"] = (os.platform() === 'win32') ? "\\" : "/";
@@ -1680,7 +1680,7 @@ export class CppProperties {
                         compilerPathAndArgs.compilerPath = pathLocation;
                     } else if (rootUri) {
                         // Test if it was a relative path.
-                        const absolutePath: string = rootUri.fsPath + path.sep + resolvedCompilerPath;
+                        const absolutePath: string = path.join(rootUri.fsPath, resolvedCompilerPath);
                         if (!fs.existsSync(absolutePath)) {
                             if (existsWithExeAdded(absolutePath)) {
                                 resolvedCompilerPath = absolutePath + ".exe";
@@ -1815,7 +1815,7 @@ export class CppProperties {
                     pathExists = false;
                 } else {
                     // Check for relative path if resolved path does not exists
-                    const relativePath: string = this.rootUri.fsPath + path.sep + resolvedPath;
+                    const relativePath: string = path.join(this.rootUri.fsPath, resolvedPath);
                     if (!fs.existsSync(relativePath)) {
                         pathExists = false;
                     } else {
@@ -2085,7 +2085,7 @@ export class CppProperties {
         dotConfigPath = dotConfigPath !== '' ? dotConfigPath : undefined;
 
         if (dotConfigPath && this.rootUri) {
-            const checkPathExists: any = util.checkPathExistsSync(dotConfigPath, this.rootUri.fsPath + path.sep, isWindows, true);
+            const checkPathExists: any = util.checkPathExistsSync(dotConfigPath, this.rootUri.fsPath, isWindows, true);
             dotConfigPathExists = checkPathExists.pathExists;
             dotConfigPath = checkPathExists.path;
         }
@@ -2169,7 +2169,7 @@ export class CppProperties {
                         expandedPaths[index] = this.resolvePath(expandedPath);
                     }
 
-                    const checkPathExists: any = util.checkPathExistsSync(expandedPaths[index], this.rootUri.fsPath + path.sep, isWindows, false);
+                    const checkPathExists: any = util.checkPathExistsSync(expandedPaths[index], this.rootUri.fsPath, isWindows, false);
                     if (!checkPathExists.pathExists) {
                         // If there are multiple paths, store any non-existing paths to squiggle later on.
                         incorrectExpandedPaths.push(expandedPaths[index]);

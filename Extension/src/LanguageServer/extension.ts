@@ -484,10 +484,17 @@ async function onSwitchHeaderSource(): Promise<void> {
     // then replace the RootRealPath with the RootPath (the symlink path).
     let targetFileNameReplaced: boolean = false;
     clients.forEach(client => {
-        if (!targetFileNameReplaced && client.RootRealPath && client.RootPath !== client.RootRealPath
-            && targetFileName.startsWith(client.RootRealPath)) {
-            targetFileName = client.RootPath + targetFileName.substring(client.RootRealPath.length);
-            targetFileNameReplaced = true;
+        if (!targetFileNameReplaced && client.RootRealPath && client.RootPath !== client.RootRealPath) {
+            // Use path.relative + path.join so we correctly handle the case where
+            // RootRealPath is a filesystem root (e.g. "/" or "C:\"). A naive
+            // substring(RootRealPath.length) drops the trailing separator that is
+            // part of a root path and would produce a malformed path. path.relative
+            // also avoids false prefix matches such as "/foo" vs "/foobar".
+            const relativeToReal: string = path.relative(client.RootRealPath, targetFileName);
+            if (relativeToReal && !relativeToReal.startsWith('..' + path.sep) && relativeToReal !== '..' && !path.isAbsolute(relativeToReal)) {
+                targetFileName = path.join(client.RootPath, relativeToReal);
+                targetFileNameReplaced = true;
+            }
         }
     });
     const document: vscode.TextDocument = await vscode.workspace.openTextDocument(targetFileName);
